@@ -1,0 +1,2070 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PulseChat — Encrypted Global Chat</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-2: #1b2438;
+      --surface-hover: #232f49;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.09);
+      --accent: #6366f1;
+      --accent-2: #8b5cf6;
+      --accent-glow: rgba(99, 102, 241, 0.28);
+      --bubble-me: linear-gradient(135deg, #6366f1, #7c3aed);
+      --bubble-them: #1b2438;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      --radius: 16px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-hover: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.1);
+      --bubble-them: #e2e8f0;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(139, 92, 246, 0.12), transparent 40%),
+        var(--bg);
+    }
+
+    /* ---------- Lobby View ---------- */
+    .lobby-card {
+      width: 100%;
+      max-width: 440px;
+      margin: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      animation: fadeUp 0.3s ease;
+    }
+
+    .lobby-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--bubble-me);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 1.15rem;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    .lobby-sub {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      margin-bottom: 22px;
+    }
+
+    .field {
+      margin-bottom: 15px;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s, opacity 0.2s, background 0.2s;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .btn:hover { background: var(--surface-hover); }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      margin-top: 6px;
+      background: var(--bubble-me);
+      color: #fff;
+      border: none;
+      box-shadow: 0 8px 24px var(--accent-glow);
+    }
+
+    .btn-primary:hover { opacity: 0.94; background: var(--bubble-me); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-icon {
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .security-pill {
+      margin-top: 16px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.35;
+    }
+
+    .error-msg {
+      margin-top: 10px;
+      color: var(--red);
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    /* ---------- Chat View ---------- */
+    .chat-shell {
+      display: none;
+      width: 100%;
+      max-width: 920px;
+      height: 100%;
+      max-height: 100dvh;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      flex-direction: column;
+      position: relative;
+    }
+
+    @media (min-width: 940px) {
+      .chat-shell {
+        height: 92vh;
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+    }
+
+    .chat-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      z-index: 5;
+    }
+
+    .room-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .room-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .room-title {
+      font-weight: 700;
+      font-size: 1rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .status-dot.online {
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+
+    .status-dot.offline {
+      background: var(--red);
+    }
+
+    .peers-line {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .banner {
+      display: none;
+      padding: 7px 14px;
+      font-size: 0.8rem;
+      text-align: center;
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--amber);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+    }
+
+    .messages::-webkit-scrollbar { width: 6px; }
+    .messages::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 99px;
+    }
+
+    .sys-msg {
+      align-self: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin: 4px 0;
+      text-align: center;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 78%;
+      animation: fadeUp 0.18s ease;
+      position: relative;
+    }
+
+    @media (max-width: 600px) {
+      .msg-row { max-width: 86%; }
+    }
+
+    .msg-row.me { align-self: flex-end; align-items: flex-end; }
+    .msg-row.them { align-self: flex-start; align-items: flex-start; }
+
+    .sender-name {
+      font-size: 0.74rem;
+      font-weight: 600;
+      margin: 0 8px 3px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sender-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .bubble-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      max-width: 100%;
+    }
+
+    .msg-row.me .bubble-wrap { flex-direction: row-reverse; }
+
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 0.94rem;
+      line-height: 1.45;
+      word-break: break-word;
+      white-space: pre-wrap;
+      position: relative;
+    }
+
+    .msg-row.me .bubble {
+      background: var(--bubble-me);
+      color: #fff;
+      border-bottom-right-radius: 5px;
+    }
+
+    .msg-row.them .bubble {
+      background: var(--bubble-them);
+      color: var(--text);
+      border-bottom-left-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    .reply-quote {
+      font-size: 0.78rem;
+      padding: 6px 9px;
+      border-radius: 9px;
+      margin-bottom: 6px;
+      background: rgba(0, 0, 0, 0.18);
+      border-left: 3px solid rgba(255, 255, 255, 0.65);
+      opacity: 0.92;
+      max-height: 54px;
+      overflow: hidden;
+    }
+
+    .msg-row.them .reply-quote {
+      background: rgba(99, 102, 241, 0.12);
+      border-left-color: var(--accent);
+    }
+
+    .bubble img.chat-img {
+      display: block;
+      max-width: 260px;
+      max-height: 280px;
+      border-radius: 12px;
+      margin-top: 4px;
+      cursor: pointer;
+      object-fit: cover;
+    }
+
+    .msg-actions {
+      opacity: 0;
+      display: flex;
+      gap: 4px;
+      transition: opacity 0.15s;
+      margin-bottom: 4px;
+    }
+
+    .msg-row:hover .msg-actions,
+    .msg-row:focus-within .msg-actions {
+      opacity: 1;
+    }
+
+    @media (hover: none) {
+      .msg-actions { opacity: 0.7; }
+    }
+
+    .mini-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .mini-btn:hover { background: var(--surface-hover); color: var(--text); }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 3px 6px 0;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .reactions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .react-chip {
+      font-size: 0.75rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .react-chip.mine {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    /* Typing bar */
+    .typing-bar {
+      height: 22px;
+      padding: 0 18px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dots {
+      display: inline-flex;
+      gap: 3px;
+    }
+
+    .dots span {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    /* Reply preview above composer */
+    .reply-preview {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      background: var(--surface-2);
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .reply-preview-text {
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Composer */
+    .composer {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: var(--surface);
+      position: relative;
+    }
+
+    .composer textarea {
+      resize: none;
+      max-height: 120px;
+      min-height: 42px;
+      line-height: 1.35;
+      padding: 10px 14px;
+      border-radius: 14px;
+    }
+
+    .send-btn {
+      background: var(--bubble-me);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      height: 42px;
+      padding: 0 18px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Emoji Popover */
+    .emoji-popover {
+      display: none;
+      position: absolute;
+      bottom: 66px;
+      left: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: var(--shadow);
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      z-index: 20;
+    }
+
+    .emoji-popover.open { display: grid; }
+
+    .emoji-opt {
+      background: none;
+      border: none;
+      font-size: 1.25rem;
+      padding: 5px;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+    .emoji-opt:hover { background: var(--surface-hover); }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 100;
+      place-items: center;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: grid; }
+    .lightbox img {
+      max-width: 95vw;
+      max-height: 90vh;
+      border-radius: 12px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 0.84rem;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 90;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- LOBBY SCREEN -->
+    <div id="lobby" class="lobby-card">
+      <div class="lobby-header">
+        <div class="brand">
+          <div class="brand-icon">💬</div>
+          <span>PulseChat</span>
+        </div>
+        <button id="themeBtnLobby" class="btn btn-icon" title="Toggle theme">🌙</button>
+      </div>
+
+      <p class="lobby-sub">
+        Chat live with your friend across any Wi-Fi or mobile network. Share the same <strong>Room Code</strong> and <strong>Relay</strong> to connect.
+      </p>
+
+      <div class="field">
+        <label for="nameInput">Your Name</label>
+        <input id="nameInput" type="text" maxlength="24" placeholder="e.g. Alex" autocomplete="nickname" />
+      </div>
+
+      <div class="field">
+        <label for="roomInput">
+          <span>Secret Room Code</span>
+          <span style="font-weight:400;">Share with friend</span>
+        </label>
+        <div class="input-row">
+          <input id="roomInput" type="text" maxlength="64" placeholder="e.g. aurora-comet-7492" />
+          <button id="genRoomBtn" class="btn btn-icon" title="Generate random room code">🎲</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="passInput">Extra Passphrase (Optional)</label>
+        <input id="passInput" type="password" maxlength="64" placeholder="Leave blank or add extra lock" />
+      </div>
+
+      <div class="field">
+        <label for="serverSelect">Relay Server (Both must match)</label>
+        <select id="serverSelect">
+          <option value="0">Server 1 — EMQX Global (Recommended)</option>
+          <option value="1">Server 2 — HiveMQ Global</option>
+          <option value="2">Server 3 — Mosquitto Public</option>
+        </select>
+      </div>
+
+      <button id="joinBtn" class="btn btn-primary">Join Encrypted Chat</button>
+      <div id="lobbyError" class="error-msg"></div>
+
+      <div class="security-pill">
+        <span>🔒</span>
+        <span id="cryptoStatusText">Messages are end-to-end encrypted in your browser before crossing the internet.</span>
+      </div>
+    </div>
+
+    <!-- CHAT SCREEN -->
+    <div id="chatShell" class="chat-shell">
+      <header class="chat-header">
+        <div class="room-meta">
+          <div class="room-title-row">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="roomTitle" class="room-title">Room</span>
+          </div>
+          <div id="peersLine" class="peers-line">Connecting...</div>
+        </div>
+        <div class="header-actions">
+          <button id="inviteBtn" class="btn btn-icon" title="Copy Invite Link / Code">🔗</button>
+          <button id="soundBtn" class="btn btn-icon" title="Toggle notification sound">🔔</button>
+          <button id="themeBtnChat" class="btn btn-icon" title="Toggle theme">🌙</button>
+          <button id="leaveBtn" class="btn btn-icon" title="Leave room" style="color:var(--red);">🚪</button>
+        </div>
+      </header>
+
+      <div id="connBanner" class="banner">Connection lost — reconnecting...</div>
+
+      <div id="messages" class="messages"></div>
+
+      <div id="typingBar" class="typing-bar"></div>
+
+      <div id="replyPreview" class="reply-preview">
+        <div id="replyPreviewText" class="reply-preview-text"></div>
+        <button id="cancelReplyBtn" class="mini-btn" title="Cancel reply">✕</button>
+      </div>
+
+      <div class="composer">
+        <div id="emojiPopover" class="emoji-popover"></div>
+        <button id="emojiBtn" class="btn btn-icon" title="Insert emoji">😊</button>
+        <button id="imgBtn" class="btn btn-icon" title="Send photo">📷</button>
+        <input id="imgInput" type="file" accept="image/*" hidden />
+        <textarea id="msgInput" rows="1" placeholder="Type a message..." maxlength="4000"></textarea>
+        <button id="sendBtn" class="send-btn">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lightbox" class="lightbox"><img id="lightboxImg" alt="Preview" /></div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+         1. CONSTANTS & HELPERS
+         ========================================================= */
+      const RELAYS = [
+        { name: 'EMQX Global', url: 'wss://broker.emqx.io:8084/mqtt' },
+        { name: 'HiveMQ Global', url: 'wss://broker.hivemq.com:8884/mqtt' },
+        { name: 'Mosquitto Public', url: 'wss://test.mosquitto.org:8081' }
+      ];
+
+      const AVATAR_COLORS = [
+        '#6366f1', '#ec4899', '#10b981', '#f59e0b',
+        '#06b6d4', '#8b5cf6', '#f43f5e', '#14b8a6'
+      ];
+
+      const QUICK_EMOJIS = [
+        '😀','😂','🥰','😎','🤔','🥳','😭','🔥','❤️','👍',
+        '👏','🙌','✨','🎉','💯','👀','🙏','🤯','😴','🤝','🚀'
+      ];
+
+      const REACTION_CHOICES = ['❤️', '😂', '👍', '🔥', '😮'];
+
+      const te = new TextEncoder();
+      const td = new TextDecoder();
+
+      function randomId(len = 12) {
+        const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+        const arr = new Uint8Array(len);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+        else for (let i = 0; i < len; i++) arr[i] = Math.floor(Math.random() * 256);
+        let out = '';
+        for (let i = 0; i < len; i++) out += chars[arr[i] % chars.length];
+        return out;
+      }
+
+      function generateRoomCode() {
+        const adj = ['amber','aurora','brisk','cobalt','coral','cosmic','crimson','echo','frost','golden','lunar','misty','neon','noble','nova','prism','quiet','rapid','solar','swift','velvet','vivid'];
+        const noun = ['atlas','beacon','comet','crest','delta','drift','falcon','forest','harbor','horizon','island','meteor','nebula','oasis','orbit','panda','phoenix','pulse','river','signal','spark','summit'];
+        const r = (n) => Math.floor(Math.random() * n);
+        const num = 1000 + r(9000);
+        return `${adj[r(adj.length)]}-${noun[r(noun.length)]}-${num}`;
+      }
+
+      function concatBytes(...arrays) {
+        const total = arrays.reduce((s, a) => s + a.length, 0);
+        const out = new Uint8Array(total);
+        let off = 0;
+        for (const a of arrays) {
+          out.set(a, off);
+          off += a.length;
+        }
+        return out;
+      }
+
+      function bytesToBase64(bytes) {
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      }
+
+      function base64ToBytes(b64) {
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function bytesToHex(bytes) {
+        return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function formatTime(ts) {
+        return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      /* =========================================================
+         2. PURE-JS SHA-256 + CRYPTO ENGINE (AES-256-GCM + Fallback)
+         ========================================================= */
+      const SHA256_K = new Uint32Array([
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+      ]);
+
+      function sha256(msgBytes) {
+        const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+        const bitLen = msgBytes.length * 8;
+        const padLen = ((msgBytes.length + 8) >> 6 << 6) + 64;
+        const padded = new Uint8Array(padLen);
+        padded.set(msgBytes);
+        padded[msgBytes.length] = 0x80;
+        const view = new DataView(padded.buffer);
+        view.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+        view.setUint32(padLen - 4, bitLen >>> 0, false);
+
+        const H = new Uint32Array([
+          0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+          0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+        ]);
+        const W = new Uint32Array(64);
+
+        for (let off = 0; off < padLen; off += 64) {
+          for (let i = 0; i < 16; i++) W[i] = view.getUint32(off + i * 4, false);
+          for (let i = 16; i < 64; i++) {
+            const s0 = rotr(7, W[i - 15]) ^ rotr(18, W[i - 15]) ^ (W[i - 15] >>> 3);
+            const s1 = rotr(17, W[i - 2]) ^ rotr(19, W[i - 2]) ^ (W[i - 2] >>> 10);
+            W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+          }
+          let [a, b, c, d, e, f, g, h] = H;
+          for (let i = 0; i < 64; i++) {
+            const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+            const ch = (e & f) ^ ((~e) & g);
+            const t1 = (h + S1 + ch + SHA256_K[i] + W[i]) | 0;
+            const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const t2 = (S0 + maj) | 0;
+            h = g; g = f; f = e; e = (d + t1) | 0;
+            d = c; c = b; b = a; a = (t1 + t2) | 0;
+          }
+          H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0;
+          H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+          H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0;
+          H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+        }
+
+        const out = new Uint8Array(32);
+        const outView = new DataView(out.buffer);
+        for (let i = 0; i < 8; i++) outView.setUint32(i * 4, H[i], false);
+        return out;
+      }
+
+      const HAS_WEBCRYPTO = Boolean(window.crypto && window.crypto.subtle);
+
+      class CryptoBox {
+        constructor() {
+          this.aesKey = null;
+          this.fbKey = null;
+          this.forceFallback = false;
+        }
+
+        async init(secret) {
+          this.fbKey = sha256(te.encode('pulsechat-fb-v1:' + secret));
+          if (HAS_WEBCRYPTO) {
+            const baseKey = await crypto.subtle.importKey(
+              'raw', te.encode(secret), 'PBKDF2', false, ['deriveKey']
+            );
+            this.aesKey = await crypto.subtle.deriveKey(
+              {
+                name: 'PBKDF2',
+                salt: te.encode('pulsechat-aes-salt-v1'),
+                iterations: 80000,
+                hash: 'SHA-256'
+              },
+              baseKey,
+              { name: 'AES-GCM', length: 256 },
+              false,
+              ['encrypt', 'decrypt']
+            );
+          }
+        }
+
+        getRand(n) {
+          const b = new Uint8Array(n);
+          if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+          else for (let i = 0; i < n; i++) b[i] = Math.floor(Math.random() * 256);
+          return b;
+        }
+
+        async encrypt(obj) {
+          const plain = te.encode(JSON.stringify(obj));
+          if (this.aesKey && !this.forceFallback) {
+            const iv = this.getRand(12);
+            const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.aesKey, plain);
+            return te.encode(JSON.stringify({
+              v: 1,
+              iv: bytesToBase64(iv),
+              ct: bytesToBase64(new Uint8Array(ctBuf))
+            }));
+          }
+          // Portable SHA-256-CTR + Tag fallback (for non-HTTPS/local file viewers lacking WebCrypto)
+          const iv = this.getRand(16);
+          const ct = new Uint8Array(plain.length);
+          const ctr = new Uint8Array(4);
+          const ctrView = new DataView(ctr.buffer);
+          for (let off = 0, blk = 0; off < plain.length; off += 32, blk++) {
+            ctrView.setUint32(0, blk, false);
+            const ks = sha256(concatBytes(this.fbKey, iv, ctr));
+            const lim = Math.min(32, plain.length - off);
+            for (let i = 0; i < lim; i++) ct[off + i] = plain[off + i] ^ ks[i];
+          }
+          const tag = sha256(concatBytes(this.fbKey, iv, ct)).subarray(0, 16);
+          return te.encode(JSON.stringify({
+            v: 2,
+            iv: bytesToBase64(iv),
+            ct: bytesToBase64(ct),
+            tag: bytesToBase64(tag)
+          }));
+        }
+
+        async decrypt(rawBytes) {
+          const env = JSON.parse(td.decode(rawBytes));
+          if (env.v === 1 && this.aesKey) {
+            const iv = base64ToBytes(env.iv);
+            const ct = base64ToBytes(env.ct);
+            const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, this.aesKey, ct);
+            return JSON.parse(td.decode(new Uint8Array(plainBuf)));
+          }
+          if (env.v === 2) {
+            const iv = base64ToBytes(env.iv);
+            const ct = base64ToBytes(env.ct);
+            const tag = base64ToBytes(env.tag);
+            const expected = sha256(concatBytes(this.fbKey, iv, ct)).subarray(0, 16);
+            let diff = tag.length ^ expected.length;
+            for (let i = 0; i < expected.length; i++) diff |= (tag[i] ^ expected[i]);
+            if (diff !== 0) throw new Error('MAC mismatch');
+            const plain = new Uint8Array(ct.length);
+            const ctr = new Uint8Array(4);
+            const ctrView = new DataView(ctr.buffer);
+            for (let off = 0, blk = 0; off < ct.length; off += 32, blk++) {
+              ctrView.setUint32(0, blk, false);
+              const ks = sha256(concatBytes(this.fbKey, iv, ctr));
+              const lim = Math.min(32, ct.length - off);
+              for (let i = 0; i < lim; i++) plain[off + i] = ct[off + i] ^ ks[i];
+            }
+            return JSON.parse(td.decode(plain));
+          }
+          throw new Error('Incompatible cipher');
+        }
+      }
+
+      /* =========================================================
+         3. MINIMAL MQTT 3.1.1 OVER WEBSOCKET CLIENT (ZERO DEPS)
+         ========================================================= */
+      class MqttClient {
+        constructor({ url, clientId, topic, onConnect, onMessage, onStatus }) {
+          this.url = url;
+          this.clientId = clientId;
+          this.topic = topic;
+          this.onConnect = onConnect;
+          this.onMessage = onMessage;
+          this.onStatus = onStatus;
+          this.ws = null;
+          this.rxBuf = new Uint8Array(0);
+          this.pingTimer = null;
+          this.reconnectTimer = null;
+          this.stopped = false;
+          this.connected = false;
+          this.attempts = 0;
+        }
+
+        encodeString(str) {
+          const b = te.encode(str);
+          return concatBytes(new Uint8Array([(b.length >> 8) & 0xff, b.length & 0xff]), b);
+        }
+
+        encodeLength(len) {
+          const out = [];
+          do {
+            let d = len % 128;
+            len = Math.floor(len / 128);
+            if (len > 0) d |= 0x80;
+            out.push(d);
+          } while (len > 0);
+          return new Uint8Array(out);
+        }
+
+        buildConnectPacket() {
+          const varHeader = new Uint8Array([
+            0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, // "MQTT"
+            0x04,                               // Protocol level 3.1.1
+            0x02,                               // Clean session
+            0x00, 0x3c                          // Keep alive: 60s
+          ]);
+          const payload = this.encodeString(this.clientId);
+          const rem = this.encodeLength(varHeader.length + payload.length);
+          return concatBytes(new Uint8Array([0x10]), rem, varHeader, payload);
+        }
+
+        buildSubscribePacket(topic) {
+          const varHeader = new Uint8Array([0x00, 0x01]); // Packet ID = 1
+          const payload = concatBytes(this.encodeString(topic), new Uint8Array([0x00])); // QoS 0
+          const rem = this.encodeLength(varHeader.length + payload.length);
+          return concatBytes(new Uint8Array([0x82]), rem, varHeader, payload);
+        }
+
+        buildPublishPacket(topic, payloadBytes) {
+          const topicBytes = this.encodeString(topic);
+          const rem = this.encodeLength(topicBytes.length + payloadBytes.length);
+          return concatBytes(new Uint8Array([0x30]), rem, topicBytes, payloadBytes);
+        }
+
+        start() {
+          this.stopped = false;
+          this.connectNow();
+        }
+
+        connectNow() {
+          if (this.stopped) return;
+          clearTimeout(this.reconnectTimer);
+          this.onStatus('connecting');
+
+          try {
+            this.ws = new WebSocket(this.url, 'mqtt');
+          } catch (err) {
+            this.scheduleReconnect();
+            return;
+          }
+
+          this.ws.binaryType = 'arraybuffer';
+          this.rxBuf = new Uint8Array(0);
+
+          this.ws.onopen = () => {
+            this.ws.send(this.buildConnectPacket());
+          };
+
+          this.ws.onmessage = (ev) => {
+            if (!(ev.data instanceof ArrayBuffer)) return;
+            this.rxBuf = concatBytes(this.rxBuf, new Uint8Array(ev.data));
+            this.processBuffer();
+          };
+
+          this.ws.onclose = () => {
+            this.cleanupTimers();
+            const wasConnected = this.connected;
+            this.connected = false;
+            if (!this.stopped) {
+              this.onStatus(wasConnected ? 'reconnecting' : 'offline');
+              this.scheduleReconnect();
+            }
+          };
+
+          this.ws.onerror = () => {
+            // onclose fires immediately after
+          };
+        }
+
+        processBuffer() {
+          while (this.rxBuf.length >= 2) {
+            let mult = 1;
+            let remLen = 0;
+            let idx = 1;
+            let byte = 0;
+            let completeLen = true;
+            do {
+              if (idx >= this.rxBuf.length) { completeLen = false; break; }
+              byte = this.rxBuf[idx++];
+              remLen += (byte & 0x7f) * mult;
+              mult *= 128;
+              if (idx === 5 && (byte & 0x80) !== 0) {
+                this.ws.close();
+                return;
+              }
+            } while ((byte & 0x80) !== 0);
+
+            if (!completeLen) break;
+            const totalLen = idx + remLen;
+            if (this.rxBuf.length < totalLen) break;
+
+            const pkt = this.rxBuf.subarray(0, totalLen);
+            this.handlePacket(pkt, idx, remLen);
+            this.rxBuf = this.rxBuf.slice(totalLen);
+          }
+        }
+
+        handlePacket(pkt, headerLen, remLen) {
+          const type = (pkt[0] >> 4) & 0x0f;
+          if (type === 2) { // CONNACK
+            if (pkt[headerLen + 1] === 0) {
+              this.ws.send(this.buildSubscribePacket(this.topic));
+            } else {
+              this.ws.close();
+            }
+          } else if (type === 9) { // SUBACK
+            this.connected = true;
+            this.attempts = 0;
+            this.onStatus('online');
+            this.startPing();
+            this.onConnect();
+          } else if (type === 3) { // PUBLISH
+            const qos = (pkt[0] >> 1) & 0x03;
+            let pos = headerLen;
+            const topicLen = (pkt[pos] << 8) | pkt[pos + 1];
+            pos += 2 + topicLen;
+            if (qos > 0) pos += 2;
+            const payload = pkt.subarray(pos, headerLen + remLen);
+            this.onMessage(payload);
+          }
+        }
+
+        publish(payloadBytes) {
+          if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.connected) return false;
+          this.ws.send(this.buildPublishPacket(this.topic, payloadBytes));
+          return true;
+        }
+
+        startPing() {
+          clearInterval(this.pingTimer);
+          this.pingTimer = setInterval(() => {
+            if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+              this.ws.send(new Uint8Array([0xc0, 0x00]));
+            }
+          }, 25000);
+        }
+
+        scheduleReconnect() {
+          if (this.stopped) return;
+          const delay = Math.min(1000 * Math.pow(1.6, this.attempts), 10000);
+          this.attempts++;
+          this.reconnectTimer = setTimeout(() => this.connectNow(), delay);
+        }
+
+        cleanupTimers() {
+          clearInterval(this.pingTimer);
+          clearTimeout(this.reconnectTimer);
+        }
+
+        stop() {
+          this.stopped = true;
+          this.connected = false;
+          this.cleanupTimers();
+          if (this.ws) {
+            try {
+              if (this.ws.readyState === WebSocket.OPEN) {
+                this.ws.send(new Uint8Array([0xe0, 0x00])); // DISCONNECT
+              }
+              this.ws.close();
+            } catch {}
+          }
+        }
+      }
+
+      /* =========================================================
+         4. STATE & UI REFERENCES
+         ========================================================= */
+      const $ = (id) => document.getElementById(id);
+
+      const lobbyEl = $('lobby');
+      const chatShellEl = $('chatShell');
+      const nameInput = $('nameInput');
+      const roomInput = $('roomInput');
+      const passInput = $('passInput');
+      const serverSelect = $('serverSelect');
+      const joinBtn = $('joinBtn');
+      const genRoomBtn = $('genRoomBtn');
+      const lobbyError = $('lobbyError');
+      const cryptoStatusText = $('cryptoStatusText');
+
+      const statusDot = $('statusDot');
+      const roomTitle = $('roomTitle');
+      const peersLine = $('peersLine');
+      const connBanner = $('connBanner');
+      const messagesEl = $('messages');
+      const typingBar = $('typingBar');
+      const msgInput = $('msgInput');
+      const sendBtn = $('sendBtn');
+      const replyPreview = $('replyPreview');
+      const replyPreviewText = $('replyPreviewText');
+      const emojiPopover = $('emojiPopover');
+
+      const state = {
+        myId: 'u_' + randomId(10),
+        myName: '',
+        myColor: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
+        roomCode: '',
+        serverIdx: 0,
+        topic: '',
+        client: null,
+        crypto: new CryptoBox(),
+        peers: new Map(),       // id -> { name, color, lastSeen }
+        typingPeers: new Map(), // id -> { name, expiresAt }
+        seenIds: new Set(),
+        messages: new Map(),    // msgId -> { senderName, text, image, reactions: Map<emoji, Set<id>>, el, statusEl }
+        replyTarget: null,
+        unread: 0,
+        soundEnabled: localStorage.getItem('pc_sound') !== 'off',
+        heartbeatTimer: null,
+        pruneTimer: null,
+        lastTypingSent: 0,
+        lastPingReply: 0,
+        decryptErrorNotified: false,
+        baseTitle: 'PulseChat — Encrypted Global Chat'
+      };
+
+      /* =========================================================
+         5. THEME, TOAST, SOUND, INIT
+         ========================================================= */
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('pc_theme', theme);
+        const icon = theme === 'dark' ? '☀️' : '🌙';
+        $('themeBtnLobby').textContent = icon;
+        $('themeBtnChat').textContent = icon;
+      }
+
+      applyTheme(localStorage.getItem('pc_theme') || 'dark');
+      [$('themeBtnLobby'), $('themeBtnChat')].forEach(b =>
+        b.addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme');
+          applyTheme(cur === 'dark' ? 'light' : 'dark');
+        })
+      );
+
+      if (!HAS_WEBCRYPTO) {
+        cryptoStatusText.textContent = 'Encrypted using portable JS cipher (open via HTTPS for native AES-GCM).';
+      }
+
+      let toastTimer;
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function updateSoundBtn() {
+        $('soundBtn').textContent = state.soundEnabled ? '🔔' : '🔕';
+      }
+      updateSoundBtn();
+
+      $('soundBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        localStorage.setItem('pc_sound', state.soundEnabled ? 'on' : 'off');
+        updateSoundBtn();
+        showToast(state.soundEnabled ? 'Sound notifications on' : 'Sound muted');
+      });
+
+      function playChime() {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.22);
+          setTimeout(() => ctx.close(), 300);
+        } catch {}
+      }
+
+      // Build emoji picker
+      QUICK_EMOJIS.forEach(em => {
+        const btn = document.createElement('button');
+        btn.className = 'emoji-opt';
+        btn.type = 'button';
+        btn.textContent = em;
+        btn.addEventListener('click', () => {
+          const start = msgInput.selectionStart;
+          const end = msgInput.selectionEnd;
+          msgInput.value = msgInput.value.slice(0, start) + em + msgInput.value.slice(end);
+          msgInput.selectionStart = msgInput.selectionEnd = start + em.length;
+          msgInput.focus();
+          emojiPopover.classList.remove('open');
+        });
+        emojiPopover.appendChild(btn);
+      });
+
+      $('emojiBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        emojiPopover.classList.toggle('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (!emojiPopover.contains(e.target) && e.target !== $('emojiBtn')) {
+          emojiPopover.classList.remove('open');
+        }
+      });
+
+      // Populate saved name & URL hash invite
+      nameInput.value = localStorage.getItem('pc_name') || '';
+      const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
+      if (hashParams.get('room')) {
+        roomInput.value = hashParams.get('room');
+      } else {
+        roomInput.value = generateRoomCode();
+      }
+      if (hashParams.get('srv') && RELAYS[Number(hashParams.get('srv'))]) {
+        serverSelect.value = hashParams.get('srv');
+      }
+
+      genRoomBtn.addEventListener('click', () => {
+        roomInput.value = generateRoomCode();
+        roomInput.focus();
+      });
+
+      /* =========================================================
+         6. ROOM CONNECTION & MESSAGING LOGIC
+         ========================================================= */
+      function showError(msg) {
+        lobbyError.textContent = msg;
+        lobbyError.style.display = 'block';
+      }
+
+      async function joinRoom() {
+        lobbyError.style.display = 'none';
+        const name = nameInput.value.trim();
+        const room = roomInput.value.trim().toLowerCase();
+        const pass = passInput.value;
+        const srvIdx = Number(serverSelect.value);
+
+        if (!name) return showError('Please enter your name.');
+        if (!room) return showError('Please enter or generate a Room Code.');
+
+        joinBtn.disabled = true;
+        joinBtn.textContent = 'Securing room...';
+
+        try {
+          state.myName = name;
+          state.roomCode = room;
+          state.serverIdx = srvIdx;
+          localStorage.setItem('pc_name', name);
+
+          const fullSecret = `${room}||${pass}`;
+          state.topic = 'pcchat/v1/' + bytesToHex(sha256(te.encode('topic:' + fullSecret))).slice(0, 32);
+          await state.crypto.init(fullSecret);
+
+          // Update URL hash so refreshing stays easy
+          try {
+            history.replaceState(null, '', `#room=${encodeURIComponent(room)}&srv=${srvIdx}`);
+          } catch {}
+
+          // Switch to chat UI
+          lobbyEl.style.display = 'none';
+          chatShellEl.style.display = 'flex';
+          roomTitle.textContent = room;
+          messagesEl.innerHTML = '';
+          state.peers.clear();
+          state.typingPeers.clear();
+          state.seenIds.clear();
+          state.messages.clear();
+          state.decryptErrorNotified = false;
+          clearReply();
+
+          addSystemMessage(`Joined "${room}" via ${RELAYS[srvIdx].name}. Share this Room Code with your friend!`);
+          restoreSessionMessages();
+
+          startMqtt();
+        } catch (err) {
+          showError('Could not initialize encryption: ' + err.message);
+        } finally {
+          joinBtn.disabled = false;
+          joinBtn.textContent = 'Join Encrypted Chat';
+        }
+      }
+
+      joinBtn.addEventListener('click', joinRoom);
+      [nameInput, roomInput, passInput].forEach(el => {
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter') joinRoom();
+        });
+      });
+
+      function startMqtt() {
+        if (state.client) state.client.stop();
+
+        state.client = new MqttClient({
+          url: RELAYS[state.serverIdx].url,
+          clientId: 'pc_' + randomId(14),
+          topic: state.topic,
+          onStatus: (status) => {
+            statusDot.className = 'status-dot';
+            if (status === 'online') {
+              statusDot.classList.add('online');
+              connBanner.style.display = 'none';
+              sendBtn.disabled = false;
+              updatePeersUI();
+            } else if (status === 'connecting' || status === 'reconnecting') {
+              peersLine.textContent = status === 'reconnecting' ? 'Reconnecting to relay...' : 'Connecting to relay...';
+              connBanner.style.display = status === 'reconnecting' ? 'block' : 'none';
+            } else {
+              statusDot.classList.add('offline');
+              connBanner.textContent = 'Relay unreachable — retrying automatically (or try another Server).';
+              connBanner.style.display = 'block';
+              peersLine.textContent = 'Disconnected — retrying...';
+            }
+          },
+          onConnect: () => {
+            sendPacket({
+              type: 'presence',
+              state: 'online',
+              name: state.myName,
+              color: state.myColor
+            });
+            startLoops();
+          },
+          onMessage: handleIncomingRaw
+        });
+
+        state.client.start();
+      }
+
+      async function sendPacket(payloadObj) {
+        if (!state.client || !state.client.connected) return false;
+        const packet = {
+          id: payloadObj.id || randomId(12),
+          senderId: state.myId,
+          ts: payloadObj.ts || Date.now(),
+          ...payloadObj
+        };
+        try {
+          const encrypted = await state.crypto.encrypt(packet);
+          return state.client.publish(encrypted);
+        } catch {
+          return false;
+        }
+      }
+
+      async function handleIncomingRaw(rawBytes) {
+        let msg;
+        try {
+          msg = await state.crypto.decrypt(rawBytes);
+        } catch {
+          if (!state.decryptErrorNotified) {
+            state.decryptErrorNotified = true;
+            addSystemMessage('⚠️ Received a message with a mismatched Passphrase (or from another user using the same simple Room Code).');
+          }
+          return;
+        }
+
+        if (!msg || !msg.id || !msg.senderId) return;
+
+        // If peer sent portable fallback cipher, switch outgoing to match if needed
+        if (msg.senderId !== state.myId && !HAS_WEBCRYPTO) {
+          state.crypto.forceFallback = true;
+        }
+
+        // Confirmation echo of our own message from relay
+        if (msg.senderId === state.myId) {
+          if (msg.type === 'chat') {
+            const rec = state.messages.get(msg.id);
+            if (rec && rec.statusEl) rec.statusEl.textContent = '✓';
+          }
+          return;
+        }
+
+        // Deduplicate
+        if (state.seenIds.has(msg.id)) return;
+        state.seenIds.add(msg.id);
+        if (state.seenIds.size > 400) {
+          const first = state.seenIds.values().next().value;
+          state.seenIds.delete(first);
+        }
+
+        const now = Date.now();
+        const safeColor = /^#[0-9a-fA-F]{6}$/.test(msg.color || msg.senderColor || '')
+          ? (msg.color || msg.senderColor)
+          : '#6366f1';
+
+        if (msg.type === 'presence') {
+          const peerName = String(msg.name || 'Friend').slice(0, 24);
+          if (msg.state === 'leave') {
+            if (state.peers.has(msg.senderId)) {
+              state.peers.delete(msg.senderId);
+              state.typingPeers.delete(msg.senderId);
+              addSystemMessage(`${peerName} left the chat`);
+              updatePeersUI();
+              renderTypingBar();
+            }
+            return;
+          }
+
+          const isNew = !state.peers.has(msg.senderId);
+          state.peers.set(msg.senderId, { name: peerName, color: safeColor, lastSeen: now });
+          if (isNew && msg.state === 'online') {
+            addSystemMessage(`${peerName} joined the chat`);
+          }
+          if (msg.state === 'online' && now - state.lastPingReply > 1500) {
+            state.lastPingReply = now;
+            sendPacket({
+              type: 'presence',
+              state: 'ping',
+              name: state.myName,
+              color: state.myColor
+            });
+          }
+          updatePeersUI();
+        } else if (msg.type === 'typing') {
+          const peerName = String(msg.name || 'Friend').slice(0, 24);
+          state.peers.set(msg.senderId, {
+            name: peerName,
+            color: safeColor,
+            lastSeen: now
+          });
+          state.typingPeers.set(msg.senderId, { name: peerName, expiresAt: now + 3500 });
+          updatePeersUI();
+          renderTypingBar();
+        } else if (msg.type === 'chat') {
+          const peerName = String(msg.senderName || 'Friend').slice(0, 24);
+          state.peers.set(msg.senderId, { name: peerName, color: safeColor, lastSeen: now });
+          state.typingPeers.delete(msg.senderId);
+          updatePeersUI();
+          renderTypingBar();
+
+          renderMessage({
+            id: msg.id,
+            mine: false,
+            senderName: peerName,
+            senderColor: safeColor,
+            text: typeof msg.text === 'string' ? msg.text : '',
+            image: isValidImageDataUrl(msg.image) ? msg.image : null,
+            replyTo: msg.replyTo || null,
+            ts: msg.ts || now,
+            relayed: true
+          });
+          saveToSession();
+          playChime();
+
+          if (document.hidden) {
+            state.unread++;
+            document.title = `(${state.unread}) New message — PulseChat`;
+          }
+        } else if (msg.type === 'react') {
+          applyReaction(msg.targetId, String(msg.emoji || ''), msg.senderId);
+        }
+      }
+
+      function isValidImageDataUrl(str) {
+        return typeof str === 'string' && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(str);
+      }
+
+      function startLoops() {
+        clearInterval(state.heartbeatTimer);
+        clearInterval(state.pruneTimer);
+
+        state.heartbeatTimer = setInterval(() => {
+          sendPacket({
+            type: 'presence',
+            state: 'ping',
+            name: state.myName,
+            color: state.myColor
+          });
+        }, 10000);
+
+        state.pruneTimer = setInterval(() => {
+          const now = Date.now();
+          let changed = false;
+          for (const [id, p] of state.peers.entries()) {
+            if (now - p.lastSeen > 26000) {
+              state.peers.delete(id);
+              addSystemMessage(`${p.name} went offline`);
+              changed = true;
+            }
+          }
+          let typingChanged = false;
+          for (const [id, t] of state.typingPeers.entries()) {
+            if (now > t.expiresAt) {
+              state.typingPeers.delete(id);
+              typingChanged = true;
+            }
+          }
+          if (changed) updatePeersUI();
+          if (typingChanged) renderTypingBar();
+        }, 3000);
+      }
+
+      function updatePeersUI() {
+        if (!state.client || !state.client.connected) return;
+        const names = [state.myName + ' (You)'];
+        for (const p of state.peers.values()) names.push(p.name);
+        const count = 1 + state.peers.size;
+        peersLine.textContent = count === 1
+          ? `1 online: ${names[0]} — waiting for friend...`
+          : `${count} online: ${names.join(', ')}`;
+      }
+
+      function renderTypingBar() {
+        const now = Date.now();
+        const active = [];
+        for (const [id, t] of state.typingPeers.entries()) {
+          if (t.expiresAt > now) active.push(t.name);
+          else state.typingPeers.delete(id);
+        }
+        if (active.length === 0) {
+          typingBar.innerHTML = '';
+        } else {
+          typingBar.innerHTML = '';
+          const dots = document.createElement('span');
+          dots.className = 'dots';
+          dots.innerHTML = '<span></span><span></span><span></span>';
+          const txt = document.createElement('span');
+          txt.textContent = active.length === 1
+            ? `${active[0]} is typing`
+            : `${active.join(', ')} are typing`;
+          typingBar.append(dots, txt);
+        }
+      }
+
+      /* =========================================================
+         7. RENDERING MESSAGES, REPLIES & REACTIONS
+         ========================================================= */
+      function addSystemMessage(text) {
+        const div = document.createElement('div');
+        div.className = 'sys-msg';
+        div.textContent = text;
+        messagesEl.appendChild(div);
+        scrollToBottom();
+      }
+
+      function scrollToBottom() {
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      function renderMessage({ id, mine, senderName, senderColor, text, image, replyTo, ts, relayed }) {
+        const row = document.createElement('div');
+        row.className = `msg-row ${mine ? 'me' : 'them'}`;
+        row.dataset.msgId = id;
+
+        if (!mine) {
+          const nameEl = document.createElement('div');
+          nameEl.className = 'sender-name';
+          const dot = document.createElement('span');
+          dot.className = 'sender-dot';
+          dot.style.background = senderColor;
+          const label = document.createElement('span');
+          label.textContent = senderName;
+          nameEl.append(dot, label);
+          row.appendChild(nameEl);
+        }
+
+        const bubbleWrap = document.createElement('div');
+        bubbleWrap.className = 'bubble-wrap';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+
+        if (replyTo && replyTo.senderName) {
+          const quote = document.createElement('div');
+          quote.className = 'reply-quote';
+          const qAuthor = document.createElement('strong');
+          qAuthor.textContent = replyTo.senderName + ': ';
+          const qBody = document.createElement('span');
+          qBody.textContent = replyTo.preview || '[Photo]';
+          quote.append(qAuthor, qBody);
+          bubble.appendChild(quote);
+        }
+
+        if (text) {
+          const textNode = document.createElement('div');
+          textNode.textContent = text;
+          bubble.appendChild(textNode);
+        }
+
+        if (image) {
+          const img = document.createElement('img');
+          img.className = 'chat-img';
+          img.src = image;
+          img.alt = 'Shared photo';
+          img.addEventListener('click', () => openLightbox(image));
+          bubble.appendChild(img);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'msg-actions';
+
+        const replyBtn = document.createElement('button');
+        replyBtn.className = 'mini-btn';
+        replyBtn.type = 'button';
+        replyBtn.title = 'Reply';
+        replyBtn.textContent = '↩';
+        replyBtn.addEventListener('click', () => {
+          setReply({
+            id,
+            senderName: mine ? state.myName : senderName,
+            preview: text ? text.slice(0, 70) : '[Photo]'
+          });
+        });
+
+        const reactBtn = document.createElement('button');
+        reactBtn.className = 'mini-btn';
+        reactBtn.type = 'button';
+        reactBtn.title = 'React ❤️';
+        reactBtn.textContent = '❤️';
+        reactBtn.addEventListener('click', () => toggleReaction(id, '❤️'));
+
+        actions.append(replyBtn, reactBtn);
+        bubbleWrap.append(bubble, actions);
+        row.appendChild(bubbleWrap);
+
+        const reactionsBar = document.createElement('div');
+        reactionsBar.className = 'reactions-bar';
+        row.appendChild(reactionsBar);
+
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+        const timeEl = document.createElement('span');
+        timeEl.textContent = formatTime(ts);
+        meta.appendChild(timeEl);
+
+        let statusEl = null;
+        if (mine) {
+          statusEl = document.createElement('span');
+          statusEl.textContent = relayed ? '✓' : '◷';
+          statusEl.title = relayed ? 'Relayed' : 'Sending...';
+          meta.appendChild(statusEl);
+        }
+        row.appendChild(meta);
+
+        messagesEl.appendChild(row);
+        scrollToBottom();
+
+        state.messages.set(id, {
+          id, mine, senderName, senderColor, text, image, replyTo, ts, relayed,
+          reactions: new Map(),
+          reactionsBar,
+          statusEl
+        });
+      }
+
+      function toggleReaction(msgId, emoji) {
+        applyReaction(msgId, emoji, state.myId);
+        sendPacket({ type: 'react', targetId: msgId, emoji });
+      }
+
+      function applyReaction(msgId, emoji, actorId) {
+        const rec = state.messages.get(msgId);
+        if (!rec || !emoji) return;
+        if (!rec.reactions.has(emoji)) rec.reactions.set(emoji, new Set());
+        const set = rec.reactions.get(emoji);
+        if (set.has(actorId)) set.delete(actorId);
+        else set.add(actorId);
+        if (set.size === 0) rec.reactions.delete(emoji);
+
+        rec.reactionsBar.innerHTML = '';
+        for (const [em, users] of rec.reactions.entries()) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'react-chip' + (users.has(state.myId) ? ' mine' : '');
+          chip.textContent = `${em} ${users.size}`;
+          chip.addEventListener('click', () => toggleReaction(msgId, em));
+          rec.reactionsBar.appendChild(chip);
+        }
+      }
+
+      function setReply(target) {
+        state.replyTarget = target;
+        replyPreviewText.textContent = `Replying to ${target.senderName}: ${target.preview}`;
+        replyPreview.style.display = 'flex';
+        msgInput.focus();
+      }
+
+      function clearReply() {
+        state.replyTarget = null;
+        replyPreview.style.display = 'none';
+      }
+      $('cancelReplyBtn').addEventListener('click', clearReply);
+
+      /* =========================================================
+         8. SENDING TEXT & COMPRESSED IMAGES
+         ========================================================= */
+      async function sendTextMessage() {
+        const text = msgInput.value.trim();
+        if (!text) return;
+        if (!state.client || !state.client.connected) {
+          showToast('Waiting for relay connection...');
+          return;
+        }
+
+        const msgId = randomId(12);
+        const ts = Date.now();
+        const replyTo = state.replyTarget ? {
+          senderName: state.replyTarget.senderName,
+          preview: state.replyTarget.preview
+        } : null;
+
+        msgInput.value = '';
+        autoResizeInput();
+        clearReply();
+
+        renderMessage({
+          id: msgId,
+          mine: true,
+          senderName: state.myName,
+          senderColor: state.myColor,
+          text,
+          image: null,
+          replyTo,
+          ts,
+          relayed: false
+        });
+        saveToSession();
+
+        await sendPacket({
+          id: msgId,
+          type: 'chat',
+          senderName: state.myName,
+          senderColor: state.myColor,
+          text,
+          replyTo,
+          ts
+        });
+      }
+
+      sendBtn.addEventListener('click', sendTextMessage);
+
+      function autoResizeInput() {
+        msgInput.style.height = 'auto';
+        msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px';
+      }
+
+      msgInput.addEventListener('input', () => {
+        autoResizeInput();
+        const now = Date.now();
+        if (now - state.lastTypingSent > 1800 && msgInput.value.trim().length > 0) {
+          state.lastTypingSent = now;
+          sendPacket({
+            type: 'typing',
+            name: state.myName,
+            color: state.myColor
+          });
+        }
+      });
+
+      msgInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          sendTextMessage();
+        }
+      });
+
+      // Image compression & send
+      $('imgBtn').addEventListener('click', () => $('imgInput').click());
+      $('imgInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        if (!state.client || !state.client.connected) {
+          return showToast('Wait until connected to send photos');
+        }
+        try {
+          const dataUrl = await compressImage(file);
+          const msgId = randomId(12);
+          const ts = Date.now();
+          renderMessage({
+            id: msgId,
+            mine: true,
+            senderName: state.myName,
+            senderColor: state.myColor,
+            text: '',
+            image: dataUrl,
+            replyTo: null,
+            ts,
+            relayed: false
+          });
+          saveToSession();
+          await sendPacket({
+            id: msgId,
+            type: 'chat',
+            senderName: state.myName,
+            senderColor: state.myColor,
+            text: '',
+            image: dataUrl,
+            ts
+          });
+        } catch (err) {
+          showToast('Could not process image');
+        }
+      });
+
+      function compressImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = reject;
+            img.onload = () => {
+              let maxDim = 640;
+              let quality = 0.72;
+              const encode = (dim, q) => {
+                let w = img.width, h = img.height;
+                if (w > dim || h > dim) {
+                  if (w > h) { h = Math.round(h * dim / w); w = dim; }
+                  else { w = Math.round(w * dim / h); h = dim; }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                return canvas.toDataURL('image/jpeg', q);
+              };
+              let out = encode(maxDim, quality);
+              if (out.length > 75000) out = encode(480, 0.55);
+              if (out.length > 95000) out = encode(360, 0.45);
+              resolve(out);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      /* =========================================================
+         9. INVITE, LIGHTBOX, SESSION HISTORY & LIFECYCLE
+         ========================================================= */
+      function openLightbox(src) {
+        $('lightboxImg').src = src;
+        $('lightbox').classList.add('open');
+      }
+      $('lightbox').addEventListener('click', () => $('lightbox').classList.remove('open'));
+
+      $('inviteBtn').addEventListener('click', async () => {
+        const srvName = RELAYS[state.serverIdx].name;
+        const isWeb = location.protocol.startsWith('http');
+        const textToCopy = isWeb
+          ? `${location.origin}${location.pathname}#room=${encodeURIComponent(state.roomCode)}&srv=${state.serverIdx}`
+          : `Join my PulseChat!\nRoom Code: ${state.roomCode}\nServer: ${srvName}`;
+
+        try {
+          await navigator.clipboard.writeText(textToCopy);
+          showToast(isWeb ? 'Invite link copied!' : 'Room code copied!');
+        } catch {
+          prompt('Copy and send this to your friend:', textToCopy);
+        }
+      });
+
+      function saveToSession() {
+        try {
+          const list = [];
+          for (const m of state.messages.values()) {
+            // Skip large images from sessionStorage quota
+            if (m.image && m.image.length > 50000) continue;
+            list.push({
+              id: m.id,
+              mine: m.mine,
+              senderName: m.senderName,
+              senderColor: m.senderColor,
+              text: m.text,
+              image: m.image,
+              replyTo: m.replyTo,
+              ts: m.ts
+            });
+          }
+          sessionStorage.setItem('pc_hist_' + state.topic, JSON.stringify(list.slice(-50)));
+        } catch {}
+      }
+
+      function restoreSessionMessages() {
+        try {
+          const raw = sessionStorage.getItem('pc_hist_' + state.topic);
+          if (!raw) return;
+          const list = JSON.parse(raw);
+          for (const m of list) {
+            state.seenIds.add(m.id);
+            renderMessage({ ...m, relayed: true });
+          }
+        } catch {}
+      }
+
+      async function leaveRoom() {
+        clearInterval(state.heartbeatTimer);
+        clearInterval(state.pruneTimer);
+        if (state.client) {
+          await sendPacket({
+            type: 'presence',
+            state: 'leave',
+            name: state.myName,
+            color: state.myColor
+          });
+          state.client.stop();
+          state.client = null;
+        }
+        chatShellEl.style.display = 'none';
+        lobbyEl.style.display = 'block';
+        document.title = state.baseTitle;
+      }
+
+      $('leaveBtn').addEventListener('click', leaveRoom);
+
+      window.addEventListener('beforeunload', () => {
+        if (state.client && state.client.connected) {
+          sendPacket({
+            type: 'presence',
+            state: 'leave',
+            name: state.myName,
+            color: state.myColor
+          });
+          state.client.stop();
+        }
+      });
+
+      window.addEventListener('online', () => {
+        if (state.client && !state.client.stopped && !state.client.connected) {
+          state.client.attempts = 0;
+          state.client.connectNow();
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          state.unread = 0;
+          document.title = state.baseTitle;
+          if (state.client && !state.client.stopped && !state.client.connected) {
+            state.client.attempts = 0;
+            state.client.connectNow();
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
